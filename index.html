@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PDF Toolkit — เครื่องมือ PDF ครบชุด</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode:'class',
+  theme:{extend:{
+    fontFamily:{ sans:['Outfit','sans-serif'], mono:['JetBrains Mono','monospace'] },
+    keyframes:{
+      fadeUp:{'0%':{opacity:'0',transform:'translateY(14px)'},'100%':{opacity:'1',transform:'translateY(0)'}},
+      fadeIn:{'0%':{opacity:'0'},'100%':{opacity:'1'}},
+      slideRight:{'0%':{opacity:'0',transform:'translateX(-16px)'},'100%':{opacity:'1',transform:'translateX(0)'}},
+      shimmer:{'0%':{backgroundPosition:'200% 0'},'100%':{backgroundPosition:'-200% 0'}},
+      pulse2:{'0%,100%':{opacity:'1'},'50%':{opacity:'0.5'}},
+      spin:{'to':{transform:'rotate(360deg)'}},
+      popIn:{'0%':{opacity:'0',transform:'scale(0.85)'},'100%':{opacity:'1',transform:'scale(1)'}},
+    },
+    animation:{
+      'fade-up':'fadeUp 0.4s ease forwards',
+      'fade-in':'fadeIn 0.3s ease forwards',
+      'slide-right':'slideRight 0.35s ease forwards',
+      'spin-fast':'spin 0.75s linear infinite',
+      'pop-in':'popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards',
+      'pulse2':'pulse2 1.5s ease infinite',
+    }
+  }}
+}
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Outfit',sans-serif;min-height:100vh;}
+
+/* ── Background ── */
+.bg-app{
+  background:#0f1117;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 15% 0%,rgba(99,102,241,0.18) 0%,transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 90%,rgba(168,85,247,0.12) 0%,transparent 60%),
+    radial-gradient(ellipse 30% 30% at 60% 40%,rgba(34,211,238,0.06) 0%,transparent 50%);
+}
+
+/* ── Tool Card (homepage) ── */
+.tool-card{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:20px;
+  padding:28px 24px;
+  cursor:pointer;
+  transition:all 0.25s ease;
+  position:relative;
+  overflow:hidden;
+}
+.tool-card::before{
+  content:'';
+  position:absolute;inset:0;
+  opacity:0;
+  transition:opacity 0.25s;
+  border-radius:20px;
+}
+.tool-card:hover{
+  border-color:rgba(255,255,255,0.2);
+  transform:translateY(-3px);
+  box-shadow:0 20px 60px rgba(0,0,0,0.4);
+}
+.tool-card:hover::before{ opacity:1; }
+
+.card-merge::before{background:linear-gradient(135deg,rgba(16,185,129,0.08),transparent);}
+.card-merge:hover{border-color:rgba(16,185,129,0.4);box-shadow:0 20px 60px rgba(16,185,129,0.12);}
+.card-p2w::before{background:linear-gradient(135deg,rgba(59,130,246,0.08),transparent);}
+.card-p2w:hover{border-color:rgba(59,130,246,0.4);box-shadow:0 20px 60px rgba(59,130,246,0.12);}
+.card-p2j::before{background:linear-gradient(135deg,rgba(245,158,11,0.08),transparent);}
+.card-p2j:hover{border-color:rgba(245,158,11,0.4);box-shadow:0 20px 60px rgba(245,158,11,0.12);}
+.card-j2p::before{background:linear-gradient(135deg,rgba(168,85,247,0.08),transparent);}
+.card-j2p:hover{border-color:rgba(168,85,247,0.4);box-shadow:0 20px 60px rgba(168,85,247,0.12);}
+
+/* ── Tool panel ── */
+.tool-panel{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:20px;
+  padding:32px;
+}
+
+/* ── Drop zone ── */
+.drop-zone{
+  border:2px dashed rgba(255,255,255,0.15);
+  border-radius:16px;
+  cursor:pointer;
+  transition:all 0.25s;
+}
+.drop-zone:hover,.drop-zone.over{
+  border-color:rgba(255,255,255,0.4);
+  background:rgba(255,255,255,0.04);
+}
+
+/* ── Input ── */
+.inp{
+  width:100%;padding:11px 14px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:10px;color:#e2e8f0;
+  font-family:'Outfit',sans-serif;font-size:14px;
+  outline:none;transition:all 0.2s;
+}
+.inp:focus{border-color:rgba(255,255,255,0.35);background:rgba(255,255,255,0.09);}
+.inp option{background:#1e1e2e;color:#e2e8f0;}
+
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 22px;border-radius:12px;
+  font-weight:600;font-size:14px;
+  cursor:pointer;transition:all 0.2s;
+  border:none;font-family:'Outfit',sans-serif;
+}
+.btn:disabled{opacity:0.35;cursor:not-allowed;transform:none!important;}
+.btn:not(:disabled):hover{transform:translateY(-1px);}
+.btn:not(:disabled):active{transform:scale(0.97);}
+
+.btn-emerald{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 4px 20px rgba(16,185,129,0.25);}
+.btn-blue   {background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;box-shadow:0 4px 20px rgba(59,130,246,0.25);}
+.btn-amber  {background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;box-shadow:0 4px 20px rgba(245,158,11,0.25);}
+.btn-purple {background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 4px 20px rgba(168,85,247,0.25);}
+.btn-ghost  {background:rgba(255,255,255,0.06);color:#94a3b8;border:1px solid rgba(255,255,255,0.12);}
+.btn-ghost:hover{background:rgba(255,255,255,0.1);color:#e2e8f0;}
+.btn-red    {background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);}
+.btn-red:hover{background:rgba(239,68,68,0.25);}
+.btn-dl     {background:linear-gradient(135deg,#0ea5e9,#38bdf8);color:#fff;box-shadow:0 4px 20px rgba(14,165,233,0.3);}
+
+/* ── File item ── */
+.file-item{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:12px 14px;
+  transition:all 0.2s;
+}
+.file-item.dragging{opacity:0.35;transform:scale(0.96);}
+.file-item.drag-over{border-color:rgba(255,255,255,0.3);background:rgba(255,255,255,0.07);transform:translateY(-2px);}
+
+/* ── Progress ── */
+.prog-bar{
+  height:5px;border-radius:99px;
+  background:linear-gradient(90deg,#6366f1,#a855f7,#6366f1);
+  background-size:200% 100%;
+  animation:shimmer 1.5s linear infinite;
+}
+
+/* ── Badge ── */
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 10px;border-radius:99px;
+  font-size:11px;font-weight:600;letter-spacing:0.04em;
+}
+.badge-emerald{background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.2);}
+.badge-blue   {background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.2);}
+.badge-amber  {background:rgba(245,158,11,0.15);color:#fcd34d;border:1px solid rgba(245,158,11,0.2);}
+.badge-purple {background:rgba(168,85,247,0.15);color:#d8b4fe;border:1px solid rgba(168,85,247,0.2);}
+
+/* ── Result item ── */
+.result-item{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:12px;padding:12px 14px;
+  display:flex;align-items:center;gap:12px;
+}
+.result-item img{
+  width:56px;height:72px;
+  object-fit:cover;border-radius:6px;
+  border:1px solid rgba(255,255,255,0.1);
+  flex-shrink:0;
+}
+
+/* ── Toast ── */
+#toast{
+  position:fixed;bottom:28px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:#1e1b4b;color:#e0e7ff;
+  padding:10px 24px;border-radius:99px;
+  font-size:14px;font-weight:600;
+  z-index:9999;opacity:0;
+  transition:all 0.3s;pointer-events:none;
+  white-space:nowrap;
+  border:1px solid rgba(99,102,241,0.4);
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── Error ── */
+.err-box{
+  padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;
+  background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#fca5a5;
+}
+
+/* ── Number badge ── */
+.num{
+  width:24px;height:24px;border-radius:50%;
+  background:rgba(255,255,255,0.07);
+  border:1px solid rgba(255,255,255,0.12);
+  color:#94a3b8;font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:5px;}
+
+/* ── Nav tab ── */
+.nav-tab{
+  padding:8px 18px;border-radius:10px;
+  font-size:14px;font-weight:500;
+  cursor:pointer;transition:all 0.2s;
+  color:#64748b;border:1px solid transparent;
+  display:flex;align-items:center;gap:6px;
+}
+.nav-tab:hover{color:#94a3b8;background:rgba(255,255,255,0.04);}
+.nav-tab.active-merge {color:#34d399;background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.25);}
+.nav-tab.active-p2w   {color:#93c5fd;background:rgba(59,130,246,0.1);border-color:rgba(59,130,246,0.25);}
+.nav-tab.active-p2j   {color:#fcd34d;background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.25);}
+.nav-tab.active-j2p   {color:#d8b4fe;background:rgba(168,85,247,0.1);border-color:rgba(168,85,247,0.25);}
+
+/* ── Thumb placeholder ── */
+.thumb-ph{
+  width:56px;height:72px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:6px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+}
+
+/* ── Section header accent ── */
+.section-line{
+  height:3px;border-radius:99px;
+  margin-bottom:6px;width:36px;
+}
+.line-emerald{background:linear-gradient(90deg,#10b981,transparent);}
+.line-blue   {background:linear-gradient(90deg,#3b82f6,transparent);}
+.line-amber  {background:linear-gradient(90deg,#f59e0b,transparent);}
+.line-purple {background:linear-gradient(90deg,#a855f7,transparent);}
+
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style>
+</head>
+
+<body class="bg-app text-slate-200 min-h-screen">
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════ -->
+<!-- HOME PAGE                             -->
+<!-- ══════════════════════════════════════ -->
+<div id="pg-home">
+<div class="min-h-screen flex flex-col items-center px-4 pt-16 pb-24">
+
+  <!-- Header -->
+  <div class="text-center mb-14 animate-fade-up">
+    <div class="inline-flex items-center gap-2 mb-5 px-4 py-1.5 rounded-full text-xs font-semibold
+                text-slate-400 bg-white/5 border border-white/10 tracking-wider uppercase">
+      🔧 ทำงานใน Browser · ไม่อัปโหลดไปเซิร์ฟเวอร์ · ฟรี 100%
+    </div>
+    <h1 class="text-5xl md:text-6xl font-extrabold mb-4 leading-tight">
+      <span class="text-white">PDF</span>
+      <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent"> Toolkit</span>
+    </h1>
+    <p class="text-slate-400 text-lg max-w-md mx-auto">
+      เลือกเครื่องมือที่ต้องการ — ทุกอย่างทำงานในเบราว์เซอร์ของคุณ
+    </p>
+  </div>
+
+  <!-- Tool Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-3xl">
+
+    <!-- Merge PDF -->
+    <div class="tool-card card-merge animate-fade-up" style="animation-delay:0.05s" onclick="openTool('merge')">
+      <div class="section-line line-emerald mb-4"></div>
+      <div class="text-4xl mb-4">🔗</div>
+      <div class="badge badge-emerald mb-3">Merge PDF</div>
+      <h2 class="text-white font-bold text-xl mb-2">รวมไฟล์ PDF</h2>
+      <p class="text-slate-400 text-sm leading-relaxed">
+        รวม PDF หลายไฟล์เป็นไฟล์เดียว ลากเรียงลำดับได้ รองรับ 15 ไฟล์ / 200MB
+      </p>
+      <div class="mt-5 flex items-center gap-2 text-emerald-400 text-sm font-semibold">
+        เริ่มใช้งาน <span>→</span>
+      </div>
+    </div>
+
+    <!-- PDF to Word -->
+    <div class="tool-card card-p2w animate-fade-up" style="animation-delay:0.1s" onclick="openTool('p2w')">
+      <div class="section-line line-blue mb-4"></div>
+      <div class="text-4xl mb-4">📝</div>
+      <div class="badge badge-blue mb-3">PDF → Word</div>
+      <h2 class="text-white font-bold text-xl mb-2">PDF เป็น Word</h2>
+      <p class="text-slate-400 text-sm leading-relaxed">
+        แปลงข้อความจาก PDF เป็นไฟล์ .docx พร้อมใช้งานใน Word / Google Docs
+      </p>
+      <div class="mt-5 flex items-center gap-2 text-blue-400 text-sm font-semibold">
+        เริ่มใช้งาน <span>→</span>
+      </div>
+    </div>
+
+    <!-- PDF to JPG -->
+    <div class="tool-card card-p2j animate-fade-up" style="animation-delay:0.15s" onclick="openTool('p2j')">
+      <div class="section-line line-amber mb-4"></div>
+      <div class="text-4xl mb-4">🖼️</div>
+      <div class="badge badge-amber mb-3">PDF → JPG</div>
+      <h2 class="text-white font-bold text-xl mb-2">PDF เป็นรูปภาพ</h2>
+      <p class="text-slate-400 text-sm leading-relaxed">
+        แปลงทุกหน้าเป็น JPG คมชัด ไม่มี margin ดาวน์โหลดทีละภาพหรือ ZIP
+      </p>
+      <div class="mt-5 flex items-center gap-2 text-amber-400 text-sm font-semibold">
+        เริ่มใช้งาน <span>→</span>
+      </div>
+    </div>
+
+    <!-- JPG to PDF -->
+    <div class="tool-card card-j2p animate-fade-up" style="animation-delay:0.2s" onclick="openTool('j2p')">
+      <div class="section-line line-purple mb-4"></div>
+      <div class="text-4xl mb-4">📸</div>
+      <div class="badge badge-purple mb-3">JPG → PDF</div>
+      <h2 class="text-white font-bold text-xl mb-2">รูปภาพเป็น PDF</h2>
+      <p class="text-slate-400 text-sm leading-relaxed">
+        รวมรูปภาพ JPG/PNG หลายใบเป็น PDF เดียว ลากเรียงลำดับหน้าได้
+      </p>
+      <div class="mt-5 flex items-center gap-2 text-purple-400 text-sm font-semibold">
+        เริ่มใช้งาน <span>→</span>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="mt-10 text-slate-600 text-xs">ไฟล์ทั้งหมดประมวลผลในเครื่องของคุณ — ไม่มีการส่งข้อมูลออกไปที่ใด</p>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════ -->
+<!-- TOOL PAGES                            -->
+<!-- ══════════════════════════════════════ -->
+<div id="pg-tool" style="display:none">
+<div class="min-h-screen flex flex-col px-4 pt-8 pb-24 max-w-3xl mx-auto">
+
+  <!-- Top nav -->
+  <div class="flex items-center gap-3 mb-8 flex-wrap">
+    <button class="btn btn-ghost text-sm" onclick="goHome()">← กลับ</button>
+    <div class="flex items-center gap-2 flex-wrap" id="tool-tabs">
+      <div class="nav-tab" id="tab-merge" onclick="openTool('merge')">🔗 Merge PDF</div>
+      <div class="nav-tab" id="tab-p2w"   onclick="openTool('p2w')">📝 PDF→Word</div>
+      <div class="nav-tab" id="tab-p2j"   onclick="openTool('p2j')">🖼️ PDF→JPG</div>
+      <div class="nav-tab" id="tab-j2p"   onclick="openTool('j2p')">📸 JPG→PDF</div>
+    </div>
+  </div>
+
+  <!-- ── MERGE PANEL ── -->
+  <div id="panel-merge" style="display:none" class="animate-fade-up">
+    <div class="mb-6">
+      <div class="section-line line-emerald"></div>
+      <h2 class="text-white text-2xl font-bold">รวมไฟล์ PDF</h2>
+      <p class="text-slate-400 text-sm mt-1">ลากไฟล์มาวาง เรียงลำดับด้วยการลาก แล้วกด Merge</p>
+    </div>
+
+    <div id="m-drop" class="drop-zone p-10 text-center mb-5" onclick="document.getElementById('m-input').click()">
+      <div class="text-5xl mb-3">📂</div>
+      <div class="text-white font-semibold mb-1">คลิกหรือลากไฟล์ PDF มาวาง</div>
+      <div class="text-slate-500 text-sm">สูงสุด 15 ไฟล์ · ขนาดรวมไม่เกิน 200 MB</div>
+      <input type="file" id="m-input" accept=".pdf,application/pdf" multiple class="hidden" onchange="mAddFiles(this.files)"/>
+    </div>
+
+    <div id="m-header" class="hidden flex items-center justify-between mb-3">
+      <div class="text-sm text-slate-400"><span id="m-count">0</span> ไฟล์ · <span id="m-size">0</span></div>
+      <button class="btn btn-red text-xs px-3 py-1.5" onclick="mClear()">ล้างทั้งหมด</button>
+    </div>
+    <div id="m-list" class="space-y-2 mb-5 max-h-80 overflow-y-auto pr-1"></div>
+
+    <div id="m-err" class="err-box mb-4 hidden"></div>
+
+    <div id="m-prog-wrap" class="mb-4 hidden">
+      <div class="flex justify-between mb-1.5 text-sm">
+        <span class="text-slate-400" id="m-prog-label">กำลัง merge...</span>
+        <span class="text-slate-500 font-mono" id="m-prog-pct">0%</span>
+      </div>
+      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div class="prog-bar h-full" id="m-prog-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <button id="m-btn" class="btn btn-emerald w-full py-3.5" disabled onclick="mergeRun()">
+      <span id="m-btn-text">🔗 รวมไฟล์ PDF</span>
+      <span id="m-spin" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin-fast"></span>
+    </button>
+
+    <div id="m-result" class="hidden mt-5 p-5 rounded-2xl border animate-fade-up"
+         style="background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.25)">
+      <div class="flex items-center gap-3">
+        <div class="text-3xl">✅</div>
+        <div class="flex-1">
+          <div class="font-bold text-white">Merge สำเร็จ!</div>
+          <div class="text-sm text-slate-400"><span id="m-res-pages">0</span> หน้า · <span id="m-res-size">0</span></div>
+        </div>
+        <a id="m-dl" href="#" download="merged.pdf" class="btn btn-dl">⬇ ดาวน์โหลด</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PDF→WORD PANEL ── -->
+  <div id="panel-p2w" style="display:none" class="animate-fade-up">
+    <div class="mb-6">
+      <div class="section-line line-blue"></div>
+      <h2 class="text-white text-2xl font-bold">PDF เป็น Word (.docx)</h2>
+      <p class="text-slate-400 text-sm mt-1">ดึงข้อความจาก PDF แปลงเป็นไฟล์ .docx พร้อมจัดรูปแบบ</p>
+    </div>
+    <div class="tool-panel mb-4 p-4 text-sm text-amber-300 border-amber-500/20"
+         style="background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.2)">
+      ⚠️ <strong>หมายเหตุ:</strong> เนื่องจากข้อจำกัดของ browser ฟีเจอร์นี้จะดึง <strong>ข้อความ (text)</strong> จาก PDF
+      แล้วสร้างเป็น .docx — layout จะแตกต่างจากต้นฉบับ PDF ที่เป็นรูปภาพ/สแกนจะไม่มีข้อความ
+    </div>
+
+    <div id="w-drop" class="drop-zone p-10 text-center mb-5" onclick="document.getElementById('w-input').click()">
+      <div class="text-5xl mb-3">📄</div>
+      <div class="text-white font-semibold mb-1">คลิกหรือลาก PDF มาวาง (1 ไฟล์)</div>
+      <div class="text-slate-500 text-sm">ไฟล์ PDF ที่มีข้อความ (ไม่ใช่สแกน)</div>
+      <input type="file" id="w-input" accept=".pdf,application/pdf" class="hidden" onchange="wLoad(this.files[0])"/>
+    </div>
+
+    <div id="w-info" class="hidden mb-5 file-item">
+      <div class="flex items-center gap-3">
+        <div class="thumb-ph">📄</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-white font-semibold truncate" id="w-fname"></div>
+          <div class="text-slate-400 text-sm mt-0.5" id="w-finfo"></div>
+        </div>
+        <button class="btn btn-red text-xs px-3 py-1.5" onclick="wClear()">ลบ</button>
+      </div>
+    </div>
+
+    <div id="w-err" class="err-box mb-4 hidden"></div>
+    <div id="w-prog-wrap" class="mb-4 hidden">
+      <div class="flex justify-between mb-1.5 text-sm">
+        <span class="text-slate-400" id="w-prog-label">กำลังอ่านข้อความ...</span>
+        <span class="text-slate-500 font-mono" id="w-prog-pct">0%</span>
+      </div>
+      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div class="prog-bar h-full" id="w-prog-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <button id="w-btn" class="btn btn-blue w-full py-3.5" disabled onclick="wordRun()">
+      <span id="w-btn-text">📝 แปลงเป็น Word</span>
+      <span id="w-spin" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin-fast"></span>
+    </button>
+
+    <div id="w-result" class="hidden mt-5 p-5 rounded-2xl border animate-fade-up"
+         style="background:rgba(59,130,246,0.08);border-color:rgba(59,130,246,0.25)">
+      <div class="flex items-center gap-3">
+        <div class="text-3xl">✅</div>
+        <div class="flex-1">
+          <div class="font-bold text-white">แปลงสำเร็จ!</div>
+          <div class="text-sm text-slate-400"><span id="w-res-pages">0</span> หน้า · <span id="w-res-chars">0</span> ตัวอักษร</div>
+        </div>
+        <a id="w-dl" href="#" download="converted.docx" class="btn btn-dl">⬇ ดาวน์โหลด</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PDF→JPG PANEL ── -->
+  <div id="panel-p2j" style="display:none" class="animate-fade-up">
+    <div class="mb-6">
+      <div class="section-line line-amber"></div>
+      <h2 class="text-white text-2xl font-bold">PDF เป็น JPG</h2>
+      <p class="text-slate-400 text-sm mt-1">แปลงทุกหน้า PDF เป็นรูปภาพ JPG คมชัด ไม่มี margin</p>
+    </div>
+
+    <div id="j-drop" class="drop-zone p-10 text-center mb-5" onclick="document.getElementById('j-input').click()">
+      <div class="text-5xl mb-3">📑</div>
+      <div class="text-white font-semibold mb-1">คลิกหรือลาก PDF มาวาง</div>
+      <div class="text-slate-500 text-sm">รองรับ PDF หลายหน้า</div>
+      <input type="file" id="j-input" accept=".pdf,application/pdf" class="hidden" onchange="jLoad(this.files[0])"/>
+    </div>
+
+    <!-- Options -->
+    <div id="j-opts" class="hidden mb-5 tool-panel">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="thumb-ph">📄</div>
+        <div>
+          <div class="text-white font-semibold truncate" id="j-fname"></div>
+          <div class="text-slate-400 text-sm" id="j-finfo"></div>
+        </div>
+        <button class="btn btn-red text-xs px-3 py-1.5 ml-auto" onclick="jClear()">ลบ</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">คุณภาพ (DPI)</label>
+          <select id="j-dpi" class="inp">
+            <option value="1">ปกติ (72 dpi)</option>
+            <option value="2" selected>สูง (144 dpi)</option>
+            <option value="3">สูงมาก (216 dpi)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">รูปแบบ</label>
+          <select id="j-fmt" class="inp">
+            <option value="jpeg">JPG (เล็กกว่า)</option>
+            <option value="png">PNG (คมกว่า)</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-3 flex items-center gap-2">
+        <input type="checkbox" id="j-nomargin" checked class="w-4 h-4 accent-amber-400"/>
+        <label for="j-nomargin" class="text-sm text-slate-300">ไม่มี margin (crop พอดี)</label>
+      </div>
+    </div>
+
+    <div id="j-err" class="err-box mb-4 hidden"></div>
+    <div id="j-prog-wrap" class="mb-4 hidden">
+      <div class="flex justify-between mb-1.5 text-sm">
+        <span class="text-slate-400" id="j-prog-label">กำลังแปลง...</span>
+        <span class="text-slate-500 font-mono" id="j-prog-pct">0%</span>
+      </div>
+      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div class="prog-bar h-full" id="j-prog-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <button id="j-btn" class="btn btn-amber w-full py-3.5" disabled onclick="jpgRun()">
+      <span id="j-btn-text">🖼️ แปลงเป็น JPG</span>
+      <span id="j-spin" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin-fast"></span>
+    </button>
+
+    <!-- Results grid -->
+    <div id="j-result" class="hidden mt-6 animate-fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-white font-semibold">ผลลัพธ์ <span id="j-res-count" class="text-slate-400 font-normal text-sm"></span></div>
+        <button id="j-dl-all" class="btn btn-dl text-sm px-4 py-2" onclick="jpgDownloadAll()">⬇ ดาวน์โหลดทั้งหมด (ZIP)</button>
+      </div>
+      <div id="j-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ── JPG→PDF PANEL ── -->
+  <div id="panel-j2p" style="display:none" class="animate-fade-up">
+    <div class="mb-6">
+      <div class="section-line line-purple"></div>
+      <h2 class="text-white text-2xl font-bold">รูปภาพเป็น PDF</h2>
+      <p class="text-slate-400 text-sm mt-1">รวม JPG/PNG หลายรูปเป็น PDF เดียว ลากเรียงลำดับได้</p>
+    </div>
+
+    <div id="p-drop" class="drop-zone p-10 text-center mb-5" onclick="document.getElementById('p-input').click()">
+      <div class="text-5xl mb-3">🖼️</div>
+      <div class="text-white font-semibold mb-1">คลิกหรือลากรูปภาพมาวาง</div>
+      <div class="text-slate-500 text-sm">รองรับ JPG, PNG, WebP · สูงสุด 30 ไฟล์</div>
+      <input type="file" id="p-input" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="hidden" onchange="pAddFiles(this.files)"/>
+    </div>
+
+    <div id="p-header" class="hidden flex items-center justify-between mb-3">
+      <div class="text-sm text-slate-400"><span id="p-count">0</span> รูป</div>
+      <button class="btn btn-red text-xs px-3 py-1.5" onclick="pClear()">ล้างทั้งหมด</button>
+    </div>
+    <div id="p-list" class="space-y-2 mb-5 max-h-80 overflow-y-auto pr-1"></div>
+
+    <!-- Options -->
+    <div id="p-opts" class="hidden mb-5 tool-panel">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">ขนาดหน้า</label>
+          <select id="p-size" class="inp">
+            <option value="fit">พอดีรูป</option>
+            <option value="a4" selected>A4 (210×297mm)</option>
+            <option value="a5">A5 (148×210mm)</option>
+            <option value="letter">Letter (8.5×11in)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">margin</label>
+          <select id="p-margin" class="inp">
+            <option value="0">ไม่มี margin</option>
+            <option value="20" selected>เล็กน้อย (20px)</option>
+            <option value="40">ปานกลาง (40px)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-err" class="err-box mb-4 hidden"></div>
+    <div id="p-prog-wrap" class="mb-4 hidden">
+      <div class="flex justify-between mb-1.5 text-sm">
+        <span class="text-slate-400" id="p-prog-label">กำลังสร้าง PDF...</span>
+        <span class="text-slate-500 font-mono" id="p-prog-pct">0%</span>
+      </div>
+      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div class="prog-bar h-full" id="p-prog-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <button id="p-btn" class="btn btn-purple w-full py-3.5" disabled onclick="pdfRun()">
+      <span id="p-btn-text">📸 สร้าง PDF</span>
+      <span id="p-spin" class="hidden w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin-fast"></span>
+    </button>
+
+    <div id="p-result" class="hidden mt-5 p-5 rounded-2xl border animate-fade-up"
+         style="background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.25)">
+      <div class="flex items-center gap-3">
+        <div class="text-3xl">✅</div>
+        <div class="flex-1">
+          <div class="font-bold text-white">สร้าง PDF สำเร็จ!</div>
+          <div class="text-sm text-slate-400"><span id="p-res-pages">0</span> หน้า · <span id="p-res-size">0</span></div>
+        </div>
+        <a id="p-dl" href="#" download="images.pdf" class="btn btn-dl">⬇ ดาวน์โหลด</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- JSZip for batch download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+// ══════════════════════════════════════════════
+// PDF.js setup
+// ══════════════════════════════════════════════
+if(typeof pdfjsLib !== 'undefined'){
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ══════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════
+function goHome(){
+  document.getElementById('pg-home').style.display='';
+  document.getElementById('pg-tool').style.display='none';
+}
+
+function openTool(name){
+  document.getElementById('pg-home').style.display='none';
+  document.getElementById('pg-tool').style.display='';
+
+  // hide all panels
+  ['merge','p2w','p2j','j2p'].forEach(t=>{
+    document.getElementById('panel-'+t).style.display='none';
+    const tab = document.getElementById('tab-'+t);
+    tab.className='nav-tab';
+  });
+
+  document.getElementById('panel-'+name).style.display='';
+  const tab = document.getElementById('tab-'+name);
+  const cls = {merge:'active-merge',p2w:'active-p2w',p2j:'active-p2j',j2p:'active-j2p'};
+  tab.className = 'nav-tab ' + cls[name];
+
+  // Init drop zones
+  initDrop('m-drop','m-input',f=>mAddFiles(f));
+  initDrop('w-drop','w-input',f=>wLoad(f[0]));
+  initDrop('j-drop','j-input',f=>jLoad(f[0]));
+  initDrop('p-drop','p-input',f=>pAddFiles(f));
+}
+
+function initDrop(zoneId, inputId, cb){
+  const zone = document.getElementById(zoneId);
+  if(!zone || zone._init) return;
+  zone._init = true;
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('over');});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('over'));
+  zone.addEventListener('drop',e=>{
+    e.preventDefault();zone.classList.remove('over');
+    if(e.dataTransfer.files.length) cb(e.dataTransfer.files);
+  });
+}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function fmtSize(b){
+  if(b<1024)return b+'B';
+  if(b<1048576)return(b/1024).toFixed(1)+'KB';
+  return(b/1048576).toFixed(2)+'MB';
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function isPDF(f){return f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf');}
+function isImg(f){return /image\/(jpeg|jpg|png|webp)/.test(f.type)||/\.(jpg|jpeg|png|webp)$/i.test(f.name);}
+
+let _toastT;
+function toast(msg,d=2800){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('show'),d);
+}
+function showErr(id,msg){const e=document.getElementById(id);e.textContent='⚠️ '+msg;e.classList.remove('hidden');}
+function hideErr(id){document.getElementById(id).classList.add('hidden');}
+function setP(barId,pctId,labelId,pct,lbl){
+  document.getElementById(barId).style.width=pct+'%';
+  document.getElementById(pctId).textContent=pct+'%';
+  if(lbl)document.getElementById(labelId).textContent=lbl;
+}
+
+// ══════════════════════════════════════════════
+// ── MERGE PDF ──
+// ══════════════════════════════════════════════
+let mFiles=[], mDragSrc=null;
+
+function mAddFiles(fl){
+  hideErr('m-err');
+  document.getElementById('m-result').classList.add('hidden');
+  const arr=Array.from(fl);
+  const bad=arr.filter(f=>!isPDF(f));
+  if(bad.length){showErr('m-err','ไฟล์ต่อไปนี้ไม่ใช่ PDF: '+bad.map(f=>f.name).join(', '));return;}
+  if(mFiles.length+arr.length>15){showErr('m-err','สูงสุด 15 ไฟล์');return;}
+  const totalBytes=mFiles.reduce((s,f)=>s+f.file.size,0)+arr.reduce((s,f)=>s+f.size,0);
+  if(totalBytes>200*1024*1024){showErr('m-err','ขนาดรวมเกิน 200 MB');return;}
+  arr.forEach(f=>mFiles.push({file:f,id:'m'+Date.now()+Math.random(),pages:null}));
+  mRender();
+  mFiles.forEach(item=>{if(item.pages===null)mLoadThumb(item);});
+}
+
+async function mLoadThumb(item){
+  try{
+    const buf=await item.file.arrayBuffer();
+    const doc=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true});
+    item.pages=doc.getPageCount();
+    const el=document.getElementById('mi-pages-'+item.id);
+    if(el)el.textContent=item.pages+' หน้า';
+    if(typeof pdfjsLib!=='undefined'){
+      const pdfjs=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;
+      const pg=await pdfjs.getPage(1);
+      const vp=pg.getViewport({scale:0.4});
+      const cv=document.createElement('canvas');
+      cv.width=vp.width;cv.height=vp.height;
+      await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+      const imgEl=document.getElementById('mi-thumb-'+item.id);
+      if(imgEl){imgEl.src=cv.toDataURL('image/jpeg',0.7);imgEl.style.display='';}
+    }
+  }catch(e){console.warn(e);}
+}
+
+function mRender(){
+  // header
+  const has=mFiles.length>0;
+  document.getElementById('m-header').classList.toggle('hidden',!has);
+  document.getElementById('m-count').textContent=mFiles.length;
+  document.getElementById('m-size').textContent=fmtSize(mFiles.reduce((s,f)=>s+f.file.size,0));
+  // list
+  const ul=document.getElementById('m-list');ul.innerHTML='';
+  mFiles.forEach((item,idx)=>{
+    const li=document.createElement('div');
+    li.className='file-item';li.id='mli-'+item.id;li.draggable=true;
+    li.dataset.id=item.id;
+    li.innerHTML=`
+      <div class="flex items-center gap-3">
+        <div class="text-slate-600 cursor-grab select-none text-lg">⠿</div>
+        <div class="num">${idx+1}</div>
+        <div class="thumb-ph" id="mi-thumb-wrap-${item.id}">
+          <img id="mi-thumb-${item.id}" src="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:4px;"/>
+          <span id="mi-thumb-ico-${item.id}" style="font-size:22px">📄</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-white text-sm font-semibold truncate">${esc(item.file.name)}</div>
+          <div class="text-slate-400 text-xs mt-0.5">${fmtSize(item.file.size)} · <span id="mi-pages-${item.id}">${item.pages!==null?item.pages+' หน้า':'...'}</span></div>
+        </div>
+        <button class="btn btn-red text-xs px-3 py-1.5" onclick="mRemove('${item.id}')">✕</button>
+      </div>`;
+    // sortable
+    li.addEventListener('dragstart',e=>{mDragSrc=item.id;setTimeout(()=>li.classList.add('dragging'),0);e.dataTransfer.effectAllowed='move';});
+    li.addEventListener('dragend',()=>{li.classList.remove('dragging');document.querySelectorAll('.file-item').forEach(x=>x.classList.remove('drag-over'));});
+    li.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.file-item').forEach(x=>x.classList.remove('drag-over'));li.classList.add('drag-over');});
+    li.addEventListener('dragleave',()=>li.classList.remove('drag-over'));
+    li.addEventListener('drop',e=>{
+      e.preventDefault();li.classList.remove('drag-over');
+      if(mDragSrc&&mDragSrc!==item.id){
+        const fi=mFiles.findIndex(f=>f.id===mDragSrc),ti=mFiles.findIndex(f=>f.id===item.id);
+        if(fi>=0&&ti>=0){const [mv]=mFiles.splice(fi,1);mFiles.splice(ti,0,mv);mRender();}
+      }mDragSrc=null;
+    });
+    ul.appendChild(li);
+  });
+  document.getElementById('m-btn').disabled=mFiles.length<2;
+  document.getElementById('m-btn-text').textContent=mFiles.length<2?'🔗 เพิ่มไฟล์อย่างน้อย 2 ไฟล์':`🔗 รวม ${mFiles.length} ไฟล์ PDF`;
+}
+
+function mRemove(id){mFiles=mFiles.filter(f=>f.id!==id);document.getElementById('m-result').classList.add('hidden');mRender();}
+function mClear(){mFiles=[];document.getElementById('m-result').classList.add('hidden');hideErr('m-err');mRender();}
+
+async function mergeRun(){
+  if(mFiles.length<2)return;
+  hideErr('m-err');
+  document.getElementById('m-result').classList.add('hidden');
+  setBusy('m',true);
+  document.getElementById('m-prog-wrap').classList.remove('hidden');
+  try{
+    const merged=await PDFLib.PDFDocument.create();
+    let totalPages=0;
+    for(let i=0;i<mFiles.length;i++){
+      setP('m-prog-bar','m-prog-pct','m-prog-label',Math.round(i/mFiles.length*90),`ประมวลผล: ${mFiles[i].file.name}`);
+      const bytes=await mFiles[i].file.arrayBuffer();
+      let src;
+      try{src=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true});}
+      catch(e){throw new Error('ไม่สามารถอ่านไฟล์: '+mFiles[i].file.name);}
+      const pages=await merged.copyPages(src,src.getPageIndices());
+      pages.forEach(p=>merged.addPage(p));
+      totalPages+=src.getPageCount();
+    }
+    setP('m-prog-bar','m-prog-pct','m-prog-label',95,'กำลังบันทึก...');
+    const bytes=await merged.save();
+    setP('m-prog-bar','m-prog-pct','m-prog-label',100,'สำเร็จ!');
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    document.getElementById('m-res-pages').textContent=totalPages;
+    document.getElementById('m-res-size').textContent=fmtSize(bytes.byteLength);
+    const dl=document.getElementById('m-dl');dl.href=url;dl.download='merged_'+Date.now()+'.pdf';
+    document.getElementById('m-result').classList.remove('hidden');
+    dl.click();toast('✅ Merge PDF สำเร็จ!');
+  }catch(e){showErr('m-err',e.message||'เกิดข้อผิดพลาด');}
+  finally{setBusy('m',false);setTimeout(()=>document.getElementById('m-prog-wrap').classList.add('hidden'),1500);}
+}
+
+// ══════════════════════════════════════════════
+// ── PDF → WORD ──
+// ══════════════════════════════════════════════
+let wFile=null;
+
+function wLoad(f){
+  if(!f)return;
+  if(!isPDF(f)){showErr('w-err','กรุณาเลือกไฟล์ PDF เท่านั้น');return;}
+  hideErr('w-err');
+  document.getElementById('w-result').classList.add('hidden');
+  wFile=f;
+  document.getElementById('w-fname').textContent=f.name;
+  document.getElementById('w-finfo').textContent=fmtSize(f.size);
+  document.getElementById('w-info').classList.remove('hidden');
+  document.getElementById('w-btn').disabled=false;
+}
+function wClear(){
+  wFile=null;
+  document.getElementById('w-info').classList.add('hidden');
+  document.getElementById('w-result').classList.add('hidden');
+  document.getElementById('w-btn').disabled=true;
+  hideErr('w-err');
+  document.getElementById('w-input').value='';
+}
+
+async function wordRun(){
+  if(!wFile)return;
+  hideErr('w-err');
+  document.getElementById('w-result').classList.add('hidden');
+  setBusy('w',true);
+  document.getElementById('w-prog-wrap').classList.remove('hidden');
+  try{
+    setP('w-prog-bar','w-prog-pct','w-prog-label',10,'โหลดไฟล์ PDF...');
+    const buf=await wFile.arrayBuffer();
+    const pdfjs=await pdfjsLib.getDocument({data:buf}).promise;
+    const numPages=pdfjs.numPages;
+    let allText='';
+    let allRaw=[]; // [{page,text}]
+
+    for(let i=1;i<=numPages;i++){
+      setP('w-prog-bar','w-prog-pct','w-prog-label',Math.round(10+i/numPages*75),`อ่านหน้า ${i}/${numPages}...`);
+      const page=await pdfjs.getPage(i);
+      const content=await page.getTextContent();
+      const lines=[];
+      let lastY=null;
+      content.items.forEach(item=>{
+        if(lastY!==null&&Math.abs(item.transform[5]-lastY)>5){lines.push('\n');}
+        lines.push(item.str);
+        lastY=item.transform[5];
+      });
+      const pageText=lines.join(' ').replace(/ {3,}/g,'  ').trim();
+      allRaw.push({page:i,text:pageText});
+      allText+=pageText+'\n\n';
+    }
+
+    setP('w-prog-bar','w-prog-pct','w-prog-label',90,'สร้างไฟล์ .docx...');
+
+    // Build DOCX manually (minimal format, no external lib needed)
+    const docx=buildDocx(wFile.name,allRaw);
+    setP('w-prog-bar','w-prog-pct','w-prog-label',100,'สำเร็จ!');
+
+    const blob=new Blob([docx],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const url=URL.createObjectURL(blob);
+    document.getElementById('w-res-pages').textContent=numPages;
+    document.getElementById('w-res-chars').textContent=allText.length.toLocaleString('th-TH');
+    const dl=document.getElementById('w-dl');dl.href=url;
+    dl.download=wFile.name.replace(/\.pdf$/i,'')+'.docx';
+    document.getElementById('w-result').classList.remove('hidden');
+    dl.click();toast('✅ แปลง PDF → Word สำเร็จ!');
+  }catch(e){console.error(e);showErr('w-err',e.message||'เกิดข้อผิดพลาด กรุณาลองไฟล์อื่น');}
+  finally{setBusy('w',false);setTimeout(()=>document.getElementById('w-prog-wrap').classList.add('hidden'),1500);}
+}
+
+// ── Build minimal DOCX (ZIP structure) ──
+function buildDocx(filename, pages){
+  // We'll create a real OOXML .docx with JSZip
+  const zip=new JSZip();
+
+  // [Content_Types]
+  zip.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`);
+
+  // _rels/.rels
+  zip.folder('_rels').file('.rels',`<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`);
+
+  // word/_rels/document.xml.rels
+  zip.folder('word').folder('_rels').file('document.xml.rels',`<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`);
+
+  // word/styles.xml (basic)
+  zip.folder('word').file('styles.xml',`<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:styleId="Heading1" w:default="0">
+    <w:name w:val="heading 1"/>
+    <w:rPr><w:b/><w:sz w:val="32"/></w:rPr>
+  </w:style>
+</w:styles>`);
+
+  // word/document.xml
+  const xmlEsc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  let body='';
+  // Title
+  body+=`<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="36"/><w:color w:val="1F4E79"/></w:rPr><w:t>${xmlEsc(filename.replace(/\.pdf$/i,''))}</w:t></w:r></w:p>`;
+
+  pages.forEach(({page,text})=>{
+    // Page header
+    body+=`<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="1" w:color="CCCCCC"/></w:pBdr></w:pPr><w:r><w:rPr><w:b/><w:color w:val="2E74B5"/><w:sz w:val="24"/></w:rPr><w:t>หน้า ${page}</w:t></w:r></w:p>`;
+    // Content: split by \n
+    const lines=text.split('\n');
+    lines.forEach(line=>{
+      const trimmed=line.trim();
+      if(!trimmed){body+=`<w:p><w:r><w:t> </w:t></w:r></w:p>`;return;}
+      // split very long lines into sub-paragraphs
+      const chunks=[];
+      for(let i=0;i<trimmed.length;i+=200)chunks.push(trimmed.slice(i,i+200));
+      chunks.forEach(chunk=>{
+        body+=`<w:p><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${xmlEsc(chunk)}</w:t></w:r></w:p>`;
+      });
+    });
+    // Page break between pages
+    if(page<pages.length){
+      body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
+    }
+  });
+
+  const docXml=`<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body>
+</w:document>`;
+  zip.folder('word').file('document.xml',docXml);
+
+  return zip.generateAsync({type:'arraybuffer',compression:'DEFLATE'});
+}
+
+// ══════════════════════════════════════════════
+// ── PDF → JPG ──
+// ══════════════════════════════════════════════
+let jFile=null, jPages=[];
+
+function jLoad(f){
+  if(!f)return;
+  if(!isPDF(f)){showErr('j-err','กรุณาเลือกไฟล์ PDF เท่านั้น');return;}
+  hideErr('j-err');
+  document.getElementById('j-result').classList.add('hidden');
+  jFile=f;jPages=[];
+  document.getElementById('j-fname').textContent=f.name;
+  document.getElementById('j-finfo').textContent=fmtSize(f.size);
+  document.getElementById('j-opts').classList.remove('hidden');
+  document.getElementById('j-btn').disabled=false;
+}
+function jClear(){
+  jFile=null;jPages=[];
+  document.getElementById('j-opts').classList.add('hidden');
+  document.getElementById('j-result').classList.add('hidden');
+  document.getElementById('j-btn').disabled=true;
+  hideErr('j-err');
+  document.getElementById('j-input').value='';
+}
+
+async function jpgRun(){
+  if(!jFile)return;
+  hideErr('j-err');
+  document.getElementById('j-result').classList.add('hidden');
+  jPages=[];
+  setBusy('j',true);
+  document.getElementById('j-prog-wrap').classList.remove('hidden');
+  const scale=parseFloat(document.getElementById('j-dpi').value)||2;
+  const fmt=document.getElementById('j-fmt').value||'jpeg';
+  const noMargin=document.getElementById('j-nomargin').checked;
+
+  try{
+    const buf=await jFile.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    const n=pdf.numPages;
+
+    for(let i=1;i<=n;i++){
+      setP('j-prog-bar','j-prog-pct','j-prog-label',Math.round(i/n*95),`แปลงหน้า ${i}/${n}...`);
+      const page=await pdf.getPage(i);
+      const vp=page.getViewport({scale});
+      const cv=document.createElement('canvas');
+      cv.width=vp.width;cv.height=vp.height;
+      const ctx=cv.getContext('2d');
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(0,0,cv.width,cv.height);
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+
+      let finalCanvas=cv;
+      if(noMargin){
+        // Auto-crop: find non-white bounding box
+        finalCanvas=autoCrop(cv);
+      }
+
+      const dataUrl=finalCanvas.toDataURL('image/'+fmt, fmt==='jpeg'?0.92:undefined);
+      jPages.push({dataUrl,page:i,fmt});
+    }
+    setP('j-prog-bar','j-prog-pct','j-prog-label',100,'สำเร็จ!');
+    renderJpgGrid();
+    toast(`✅ แปลงสำเร็จ! ${n} หน้า`);
+  }catch(e){console.error(e);showErr('j-err',e.message||'เกิดข้อผิดพลาด');}
+  finally{setBusy('j',false);setTimeout(()=>document.getElementById('j-prog-wrap').classList.add('hidden'),1500);}
+}
+
+function autoCrop(canvas){
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width,h=canvas.height;
+  const data=ctx.getImageData(0,0,w,h).data;
+  let minX=w,minY=h,maxX=0,maxY=0;
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      const r=data[i],g=data[i+1],b=data[i+2];
+      if(r<248||g<248||b<248){ // non-white
+        if(x<minX)minX=x;if(x>maxX)maxX=x;
+        if(y<minY)minY=y;if(y>maxY)maxY=y;
+      }
+    }
+  }
+  if(minX>maxX||minY>maxY)return canvas; // all white
+  const pad=4;
+  minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+  maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+  const out=document.createElement('canvas');
+  out.width=maxX-minX+1;out.height=maxY-minY+1;
+  out.getContext('2d').drawImage(canvas,minX,minY,out.width,out.height,0,0,out.width,out.height);
+  return out;
+}
+
+function renderJpgGrid(){
+  const grid=document.getElementById('j-grid');grid.innerHTML='';
+  jPages.forEach(({dataUrl,page,fmt})=>{
+    const div=document.createElement('div');
+    div.className='animate-pop-in';
+    div.style='animation-delay:'+(page*0.04)+'s;opacity:0';
+    div.innerHTML=`
+      <div class="relative group rounded-xl overflow-hidden border border-white/10 bg-white/5">
+        <img src="${dataUrl}" class="w-full aspect-[3/4] object-cover" alt="หน้า ${page}"/>
+        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+          <a href="${dataUrl}" download="page_${page}.${fmt}"
+             class="btn btn-dl text-xs px-3 py-2">⬇ หน้า ${page}</a>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 text-center text-xs py-1 text-slate-300 bg-black/50">หน้า ${page}</div>
+      </div>`;
+    grid.appendChild(div);
+  });
+  document.getElementById('j-res-count').textContent='('+jPages.length+' ภาพ)';
+  document.getElementById('j-result').classList.remove('hidden');
+}
+
+async function jpgDownloadAll(){
+  if(!jPages.length)return;
+  toast('⏳ กำลังสร้าง ZIP...',4000);
+  const zip=new JSZip();
+  jPages.forEach(({dataUrl,page,fmt})=>{
+    const base64=dataUrl.split(',')[1];
+    zip.file(`page_${String(page).padStart(3,'0')}.${fmt}`,base64,{base64:true});
+  });
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='pdf_images.zip';a.click();
+  toast('✅ ดาวน์โหลด ZIP สำเร็จ!');
+}
+
+// ══════════════════════════════════════════════
+// ── JPG → PDF ──
+// ══════════════════════════════════════════════
+let pImgs=[],pDragSrc=null;
+
+function pAddFiles(fl){
+  hideErr('p-err');
+  document.getElementById('p-result').classList.add('hidden');
+  const arr=Array.from(fl);
+  const bad=arr.filter(f=>!isImg(f));
+  if(bad.length){showErr('p-err','ไฟล์ต่อไปนี้ไม่ใช่รูปภาพ: '+bad.map(f=>f.name).join(', '));return;}
+  if(pImgs.length+arr.length>30){showErr('p-err','สูงสุด 30 ไฟล์');return;}
+  arr.forEach(f=>pImgs.push({file:f,id:'p'+Date.now()+Math.random(),url:URL.createObjectURL(f)}));
+  pRender();
+}
+
+function pRender(){
+  const has=pImgs.length>0;
+  document.getElementById('p-header').classList.toggle('hidden',!has);
+  document.getElementById('p-opts').classList.toggle('hidden',!has);
+  document.getElementById('p-count').textContent=pImgs.length;
+  const ul=document.getElementById('p-list');ul.innerHTML='';
+  pImgs.forEach((item,idx)=>{
+    const li=document.createElement('div');
+    li.className='file-item';li.id='pli-'+item.id;li.draggable=true;li.dataset.id=item.id;
+    li.innerHTML=`
+      <div class="flex items-center gap-3">
+        <div class="text-slate-600 cursor-grab select-none text-lg">⠿</div>
+        <div class="num">${idx+1}</div>
+        <img src="${item.url}" class="w-14 h-16 object-cover rounded-lg border border-white/10 flex-shrink-0"/>
+        <div class="flex-1 min-w-0">
+          <div class="text-white text-sm font-semibold truncate">${esc(item.file.name)}</div>
+          <div class="text-slate-400 text-xs">${fmtSize(item.file.size)}</div>
+        </div>
+        <button class="btn btn-red text-xs px-3 py-1.5" onclick="pRemove('${item.id}')">✕</button>
+      </div>`;
+    li.addEventListener('dragstart',e=>{pDragSrc=item.id;setTimeout(()=>li.classList.add('dragging'),0);e.dataTransfer.effectAllowed='move';});
+    li.addEventListener('dragend',()=>{li.classList.remove('dragging');document.querySelectorAll('#p-list .file-item').forEach(x=>x.classList.remove('drag-over'));});
+    li.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('#p-list .file-item').forEach(x=>x.classList.remove('drag-over'));li.classList.add('drag-over');});
+    li.addEventListener('dragleave',()=>li.classList.remove('drag-over'));
+    li.addEventListener('drop',e=>{
+      e.preventDefault();li.classList.remove('drag-over');
+      if(pDragSrc&&pDragSrc!==item.id){
+        const fi=pImgs.findIndex(f=>f.id===pDragSrc),ti=pImgs.findIndex(f=>f.id===item.id);
+        if(fi>=0&&ti>=0){const [mv]=pImgs.splice(fi,1);pImgs.splice(ti,0,mv);pRender();}
+      }pDragSrc=null;
+    });
+    ul.appendChild(li);
+  });
+  document.getElementById('p-btn').disabled=pImgs.length===0;
+  document.getElementById('p-btn-text').textContent=pImgs.length===0?'📸 เพิ่มรูปภาพก่อน':`📸 สร้าง PDF (${pImgs.length} รูป)`;
+}
+
+function pRemove(id){
+  const item=pImgs.find(f=>f.id===id);
+  if(item)URL.revokeObjectURL(item.url);
+  pImgs=pImgs.filter(f=>f.id!==id);
+  document.getElementById('p-result').classList.add('hidden');pRender();
+}
+function pClear(){
+  pImgs.forEach(f=>URL.revokeObjectURL(f.url));
+  pImgs=[];document.getElementById('p-result').classList.add('hidden');hideErr('p-err');pRender();
+}
+
+async function pdfRun(){
+  if(!pImgs.length)return;
+  hideErr('p-err');
+  document.getElementById('p-result').classList.add('hidden');
+  setBusy('p',true);
+  document.getElementById('p-prog-wrap').classList.remove('hidden');
+
+  const sizeOpt=document.getElementById('p-size').value;
+  const marginPx=parseInt(document.getElementById('p-margin').value)||0;
+
+  // Page size in PDF points (1pt = 1/72 inch)
+  const PAGE_SIZES={
+    a4:[595.28,841.89],
+    a5:[419.53,595.28],
+    letter:[612,792],
+  };
+
+  try{
+    const pdf=await PDFLib.PDFDocument.create();
+    for(let i=0;i<pImgs.length;i++){
+      setP('p-prog-bar','p-prog-pct','p-prog-label',Math.round(i/pImgs.length*95),`เพิ่มรูป ${i+1}/${pImgs.length}...`);
+      const item=pImgs[i];
+      const buf=await item.file.arrayBuffer();
+
+      let imgEmbed;
+      try{
+        if(/\.png$/i.test(item.file.name)||item.file.type==='image/png'){
+          imgEmbed=await pdf.embedPng(buf);
+        } else {
+          imgEmbed=await pdf.embedJpg(buf);
+        }
+      }catch(e){
+        // try png fallback
+        try{imgEmbed=await pdf.embedPng(buf);}
+        catch{throw new Error('ไม่สามารถฝังรูป: '+item.file.name);}
+      }
+
+      const imgW=imgEmbed.width,imgH=imgEmbed.height;
+      let pageW,pageH;
+
+      if(sizeOpt==='fit'){
+        pageW=imgW;pageH=imgH;
+      } else {
+        [pageW,pageH]=PAGE_SIZES[sizeOpt]||PAGE_SIZES.a4;
+        // if image is landscape, swap page
+        if(imgW>imgH&&pageW<pageH)[pageW,pageH]=[pageH,pageW];
+      }
+
+      const page=pdf.addPage([pageW,pageH]);
+      const margin=marginPx*0.75; // convert px to pt approx
+      const drawW=pageW-margin*2, drawH=pageH-margin*2;
+
+      // Scale image to fit within draw area
+      const scale=Math.min(drawW/imgW, drawH/imgH);
+      const dw=imgW*scale, dh=imgH*scale;
+      const dx=margin+(drawW-dw)/2;
+      const dy=margin+(drawH-dh)/2;
+
+      page.drawImage(imgEmbed,{x:dx,y:dy,width:dw,height:dh});
+    }
+
+    setP('p-prog-bar','p-prog-pct','p-prog-label',98,'บันทึก PDF...');
+    const bytes=await pdf.save();
+    setP('p-prog-bar','p-prog-pct','p-prog-label',100,'สำเร็จ!');
+
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    document.getElementById('p-res-pages').textContent=pImgs.length;
+    document.getElementById('p-res-size').textContent=fmtSize(bytes.byteLength);
+    const dl=document.getElementById('p-dl');dl.href=url;dl.download='images_'+Date.now()+'.pdf';
+    document.getElementById('p-result').classList.remove('hidden');
+    dl.click();toast('✅ สร้าง PDF จากรูปภาพสำเร็จ!');
+  }catch(e){console.error(e);showErr('p-err',e.message||'เกิดข้อผิดพลาด');}
+  finally{setBusy('p',false);setTimeout(()=>document.getElementById('p-prog-wrap').classList.add('hidden'),1500);}
+}
+
+// ══════════════════════════════════════════════
+// SHARED: setBusy
+// ══════════════════════════════════════════════
+function setBusy(prefix,busy){
+  const btn=document.getElementById(prefix+'-btn');
+  const spin=document.getElementById(prefix+'-spin');
+  const txt=document.getElementById(prefix+'-btn-text');
+  btn.disabled=busy;
+  spin.classList.toggle('hidden',!busy);
+  if(busy)txt.textContent='กำลังประมวลผล...';
+}
+</script>
+</body>
+</html>
